@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>StudyTogether Room</title>
+<link rel="icon" type="image/png" href="/img/favicon.png"><link rel="apple-touch-icon" href="/img/icon-256.png">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/theme.js"></script>
+</head>
+<body class="room">
+<header class="topbar">
+  <a class="brand" href="/" id="logo" title="Home"></a>
+  <div class="room-title"><strong id="roomName">…</strong><span class="chip" id="roomSubject" hidden></span></div>
+  <button class="chip btn-chip" id="codeBtn" title="Copy room code">Code: <span id="roomCode"></span> ⧉</button>
+  <button class="btn small" id="copyLink">Copy invite link</button>
+  <button class="btn small" id="shareBtn">Share</button>
+  <span class="spacer"></span>
+  <span class="conn" id="conn" role="status"><i></i><b>Connecting…</b></span>
+  <button class="chip btn-chip" id="peopleBtn" title="Participants"><span data-ic="people"></span> <span id="pcount">1</span></button>
+  <button class="btn small" id="ownerBtn" hidden>Room controls ▾</button>
+  <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark mode" title="Light / dark mode"><span data-ic="theme"></span></button>
+  <button class="btn small danger-ghost" id="leaveBtn">Leave</button>
+</header>
+<div id="main">
+  <section id="boardwrap" aria-label="Shared whiteboard">
+    <canvas id="board" data-tool="pen"></canvas>
+    <div id="cursors"></div>
+    <textarea id="editor" hidden aria-label="Edit text"></textarea>
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Whiteboard tools"></div>
+    <div class="propsbar" id="propsbar"></div>
+    <div id="lockbanner" hidden><span data-ic="lock"></span> Board Locked</div>
+    <div id="reactions"></div>
+    <div id="pagebar"></div>
+    <div id="zoombar">
+      <button id="zOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="zReset" title="Reset zoom to 100%">100%</button>
+      <button id="zIn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="zFit" title="Fit content to screen">Fit</button>
+    </div>
+  </section>
+  <div id="resizer" title="Drag to resize"></div>
+  <aside id="sidebar" aria-label="Room panels">
+    <div class="tabs" role="tablist">
+      <button data-tab="chat" class="on" role="tab"><span data-ic="chat"></span>Chat<span class="badge" id="unread" hidden>0</span></button>
+      <button data-tab="people" role="tab"><span data-ic="people"></span>People</button>
+      <button data-tab="browser" role="tab"><span data-ic="globe"></span>Browser</button>
+      <button data-tab="polls" role="tab"><span data-ic="poll"></span>Polls</button>
+    </div>
+    <div class="pane on" id="pane-chat">
+      <div class="chat-tools" id="chatFilters"><button data-f="all" class="on">All</button><button data-f="q">Questions</button><button data-f="pin">Pinned</button><button data-f="imp">Important</button></div>
+      <div id="pins" hidden></div>
+      <div id="msgs" aria-live="polite"></div>
+      <div class="composer">
+        <div class="replying" id="replying" hidden></div>
+        <div class="row">
+          <button class="icon-btn" id="attachBtn" title="Share an image or file (PNG, JPG, GIF, WebP, PDF, DOCX, TXT)" aria-label="Attach file"><span data-ic="clip"></span></button>
+          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Message the room…" aria-label="Chat message"></textarea>
+          <button class="btn primary small" id="sendBtn">Send</button>
+        </div>
+        <label class="ask"><input type="checkbox" id="askToggle"> Send as a question (anyone can answer)</label>
+      </div>
+    </div>
+    <div class="pane" id="pane-people"><div class="plist" id="plist"></div></div>
+    <div class="pane" id="pane-browser"></div>
+    <div class="pane" id="pane-polls"></div>
+  </aside>
+</div>
+<footer class="bottombar" id="bottombar">
+  <button class="btn small" id="tbToggle"><span data-ic="sliders"></span>Tools</button>
+  <button class="btn small primary" id="notesBtn"><span data-ic="note"></span>Notes</button>
+  <button class="btn small" id="scratchBtn"><span data-ic="scratch"></span>Scratchpad</button>
+  <button class="btn small" id="timerBtn"><span data-ic="timer"></span><span id="timerLabel">Timer</span></button>
+  <button class="btn small" id="reactBtn"><span data-ic="smile"></span>React</button>
+  <button class="btn small" id="exportBtn"><span data-ic="download"></span>Export</button>
+  <button class="btn small" id="fsBtn"><span data-ic="expand"></span><span id="fsLabel">Full screen</span></button>
+  <span class="spacer"></span>
+  <button class="btn small" id="sbToggle"><span data-ic="chat"></span>Panels</button>
+</footer>
+<input type="file" id="imgInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden multiple>
+<input type="file" id="fileInput" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.docx,.txt,.md,.csv" hidden>
+<script src="/config.js"></script>
+<script type="module" src="/js/room.js"></script>
+</body>
+</html>

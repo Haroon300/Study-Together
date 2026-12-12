@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyTogether — Learn Together. Share Ideas. Study Smarter.</title>
+<meta name="description" content="Free, no-signup group study rooms with a shared whiteboard, live chat and a research browser.">
+<link rel="icon" type="image/png" href="/img/favicon.png"><link rel="apple-touch-icon" href="/img/icon-256.png">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/js/theme.js"></script>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/" id="logo"></a>
+  <nav aria-label="Main">
+    <a href="#top">Home</a><a href="#features">Features</a><a href="#how">How It Works</a><a href="#about">About</a>
+  </nav>
+  <span class="spacer"></span>
+  <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark mode" title="Light / dark mode"><span data-ic="theme"></span></button>
+  <button class="btn primary" id="navCreate">Create Room</button>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+  <div>
+    <h1>Study Together, <em>Anywhere.</em></h1>
+    <p class="lead">Create a room, invite your friends, share one whiteboard, and learn together in real time.</p>
+    <div class="cta">
+      <button class="btn primary big" id="heroCreate">Create a Study Room</button>
+      <button class="btn big" id="heroJoin">Join a Study Room</button>
+    </div>
+    <small>No accounts. No sign-up. Rooms are temporary and live in server memory.</small>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 560 400" width="100%" role="img" aria-label="Students collaborating on a shared whiteboard">
+      <defs><pattern id="gp" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="currentColor" stroke-opacity=".1"/></pattern></defs>
+      <rect width="560" height="400" fill="#fff"/><rect width="560" height="400" fill="url(#gp)" style="color:#334"/>
+      <rect x="0" y="0" width="560" height="36" fill="#f3f4fb"/><circle cx="20" cy="18" r="5" fill="#ff6b6b"/><circle cx="38" cy="18" r="5" fill="#ffd166"/><circle cx="56" cy="18" r="5" fill="#4cd964"/>
+      <text x="90" y="23" font-size="12" font-family="sans-serif" fill="#667">Physics Study Group · 4 online</text>
+      <path d="M70 130 q40 -60 80 0 t80 0" fill="none" stroke="#5457e6" stroke-width="5" stroke-linecap="round"/>
+      <text x="64" y="190" font-size="34" font-family="Georgia,serif" fill="#1a1d29" font-style="italic">F = m · a</text>
+      <rect x="330" y="70" width="170" height="120" rx="8" fill="#fff176" stroke="#0001"/><text x="345" y="100" font-size="15" font-family="sans-serif" fill="#333">Newton's 2nd law</text><text x="345" y="124" font-size="13" font-family="sans-serif" fill="#555">Ask about friction!</text>
+      <circle cx="170" cy="290" r="48" fill="none" stroke="#0aa5c0" stroke-width="5"/><path d="M170 290 L215 270" stroke="#0aa5c0" stroke-width="5" stroke-linecap="round"/><path d="M205 262 l16 6 -12 12" fill="none" stroke="#0aa5c0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="300" y="240" width="190" height="110" rx="6" fill="#eef" stroke="#99a"/><path d="M315 330 l40 -50 30 25 40 -45 50 40" fill="none" stroke="#e8590c" stroke-width="4" stroke-linejoin="round"/>
+      <g><path d="M232 96l13 7-6 2-3 8z" fill="#e6194b" stroke="#fff"/><rect x="246" y="108" width="40" height="16" rx="5" fill="#e6194b"/><text x="252" y="120" font-size="10" fill="#fff" font-family="sans-serif" font-weight="700">Alex</text></g>
+      <g><path d="M420 214l13 7-6 2-3 8z" fill="#3cb44b" stroke="#fff"/><rect x="434" y="226" width="40" height="16" rx="5" fill="#3cb44b"/><text x="440" y="238" font-size="10" fill="#fff" font-family="sans-serif" font-weight="700">Sara</text></g>
+      <g><path d="M120 236l13 7-6 2-3 8z" fill="#4363d8" stroke="#fff"/><rect x="134" y="248" width="40" height="16" rx="5" fill="#4363d8"/><text x="140" y="260" font-size="10" fill="#fff" font-family="sans-serif" font-weight="700">Omar</text></g>
+      <g transform="translate(20 360)"><circle cx="14" cy="14" r="14" fill="#e6194b"/><circle cx="52" cy="14" r="14" fill="#3cb44b"/><circle cx="90" cy="14" r="14" fill="#4363d8"/><circle cx="128" cy="14" r="14" fill="#f58231"/></g>
+    </svg>
+  </div>
+</div>
+
+<section class="block" id="recentSec" hidden><div class="wrap"><h2>Recently visited rooms</h2><p class="sub">Stored only in this browser. A room is gone once it expires or the server restarts.</p><div class="recent" id="recent"></div></div></section>
+
+<section class="block" id="features"><div class="wrap"><h2>Everything a study group needs</h2><p class="sub">One shared space — no video, no clutter.</p>
+<div class="cards">
+  <div class="card"><div class="ico"><span data-ic="board"></span></div><h3>Real-Time Shared Whiteboard</h3><p>One board for everyone. Draw, write, add shapes, sticky notes and images — see each other's cursors live.</p></div>
+  <div class="card"><div class="ico"><span data-ic="chat"></span></div><h3>Live Group Chat</h3><p>Chat, ask questions, reply, pin messages and share files and links with the room.</p></div>
+  <div class="card"><div class="ico"><span data-ic="globe"></span></div><h3>Built-In Research Browser</h3><p>Open educational sites beside the board and share links with everyone in one click.</p></div>
+  <div class="card"><div class="ico"><span data-ic="note"></span></div><h3>Automatic Study Notes</h3><p>Capture the board into private notes and download them as PDF or Word.</p></div>
+  <div class="card"><div class="ico"><span data-ic="image"></span></div><h3>Image and Document Sharing</h3><p>Paste screenshots, drag in diagrams, and share PDFs or documents in chat.</p></div>
+  <div class="card"><div class="ico"><span data-ic="rooms"></span></div><h3>Multiple Study Rooms</h3><p>Create or join as many rooms as you like — each in its own tab, no account needed.</p></div>
+  <div class="card"><div class="ico"><span data-ic="timer"></span></div><h3>Focus Timer</h3><p>A synchronized Pomodoro timer plus quick reactions and informal polls.</p></div>
+  <div class="card"><div class="ico"><span data-ic="theme"></span></div><h3>Light and Dark Mode</h3><p>Comfortable in any lighting, and it remembers your choice.</p></div>
+</div></div></section>
+
+<section class="block" id="how"><div class="wrap"><h2>How It Works</h2><p class="sub">Three steps. About ten seconds.</p>
+<div class="steps">
+  <div class="step"><b>1</b><h3>Create a Room</h3><p class="muted">Pick a name and your display name. You become the room owner.</p></div>
+  <div class="step"><b>2</b><h3>Invite Your Friends</h3><p class="muted">Copy the invitation link or the room code and send it.</p></div>
+  <div class="step"><b>3</b><h3>Study Together</h3><p class="muted">Draw, chat, research and take notes on the same board.</p></div>
+</div></div></section>
+
+<section class="block" id="about"><div class="wrap prose"><h2>About</h2>
+<p>StudyTogether is a free, public, real-time group-study platform for friends, classmates, teachers and independent learners. It has no accounts, no database, and no video or audio calls — just a shared board, chat and research tools.</p>
+<h3 id="privacy">Privacy</h3>
+<p>There are no accounts and nothing is stored in a database. Room contents (board, chat, shared files) live only in server memory and disappear when the room expires, is closed, or the server restarts — they are <strong>not</strong> permanently saved. Your display name and preferences are kept in your own browser. Personal notes and your scratchpad stay in your browser's local storage and are never sent to the server; clearing browser data or switching device can remove them, so download anything you want to keep.</p>
+<h3 id="terms">Terms</h3>
+<p>Use StudyTogether respectfully and lawfully. Do not upload content you do not have the right to share. Room owners can remove participants and close rooms. The service is provided as-is, without guarantees of availability or retention.</p>
+<h3 id="contact">Contact</h3>
+<p id="contactText"></p></div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <div><a class="brand" href="/" id="logo2"></a><div>© <span id="yr"></span> StudyTogether. All rights reserved.</div></div>
+  <nav aria-label="Footer"><a href="#about">About</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#contact">Contact</a></nav>
+</div></footer>
+<script type="module" src="/js/home.js"></script>
+</body>
+</html>

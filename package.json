@@ -1,0 +1,20 @@
+{
+  "name": "studytogether",
+  "version": "1.0.0",
+  "description": "Free no-login collaborative study rooms",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/sync.test.js",
+    "vendor": "cp node_modules/docx/dist/index.iife.js public/vendor/docx.js && cp node_modules/jspdf/dist/jspdf.umd.min.js public/vendor/jspdf.js",
+    "postinstall": "npm run vendor"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "docx": "^9.16.2",
+    "jspdf": "^4.2.1",
+    "ws": "^8.23.2"
+  }
+}
