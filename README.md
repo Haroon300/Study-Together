@@ -22,3 +22,13 @@ Set contactEmail in public/config.js to enable the Contact section.
 
 Authorization is server-side: owner = holder of the creator token; board lock, clear, kick, lock/close room are rejected for others.
 Room contents are temporary and are lost when a room closes/expires or the server restarts.
+
+## Deploy on Fly.io
+    # install flyctl, then:
+    fly auth login
+    fly launch --no-deploy --copy-config --name your-unique-name   # keeps fly.toml, just sets the app name
+    fly scale count 1          # IMPORTANT: one machine only (rooms live in memory)
+    fly deploy
+    fly open
+Notes: fly.toml keeps the machine always on (no auto-stop) so rooms are not lost to idle shutdowns. They are still lost on
+every deploy/restart. Use `fly logs` to debug. WebSockets work over Fly's HTTPS proxy with no extra config.
