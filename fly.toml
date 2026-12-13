@@ -1,33 +1,35 @@
-# Change "app" to a globally unique name, or let `fly launch --no-deploy` fill it in.
-app = "studytogether-CHANGE-ME"
-primary_region = "sin"   # Singapore; pick the region closest to your users (fly platform regions)
+# fly.toml app configuration file generated for study-together-veezng on 2026-12-12T20:14:14Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'study-together-veezng'
+primary_region = 'iad'
 
 [build]
-
 [env]
-  PORT = "8080"
-  TRUST_PROXY = "1"
+  PORT = '8080'
+  TRUST_PROXY = '1'
 
 [http_service]
   internal_port = 8080
   force_https = true
-  # Rooms live in memory, so the machine must never stop or scale to zero.
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = false
   min_machines_running = 1
 
   [http_service.concurrency]
-    type = "connections"
-    soft_limit = 200
+    type = 'connections'
     hard_limit = 250
+    soft_limit = 200
 
-[[http_service.checks]]
-  grace_period = "10s"
-  interval = "30s"
-  timeout = "5s"
-  method = "GET"
-  path = "/api/health"
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/api/health'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
+  size = 'shared-cpu-1x'
+  memory = '512mb'
