@@ -32,3 +32,11 @@ Room contents are temporary and are lost when a room closes/expires or the serve
     fly open
 Notes: fly.toml keeps the machine always on (no auto-stop) so rooms are not lost to idle shutdowns. They are still lost on
 every deploy/restart. Use `fly logs` to debug. WebSockets work over Fly's HTTPS proxy with no extra config.
+
+## Deploy on Railway
+1. Push this folder to a GitHub repo.
+2. railway.com → New Project → Deploy from GitHub repo → pick it. Railway detects the Dockerfile (railway.json pins it).
+3. Service → Settings → Networking → Generate Domain (https URL; WebSockets work automatically).
+4. Service → Settings: keep Replicas at 1 and leave "App Sleeping / Serverless" OFF, otherwise rooms are lost when the service sleeps.
+5. Variables (optional): TRUST_PROXY=1 (already set in the Dockerfile). Railway injects PORT automatically.
+Rooms are in memory, so every redeploy/restart clears them.
