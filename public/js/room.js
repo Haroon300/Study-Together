@@ -160,7 +160,7 @@ function onMessage(m) {
     case 'timer': state.timer = m.timer; state.tOffset = m.serverNow - Date.now(); renderTimer(); if (m.by) toast(`${m.by} updated the timer`, 'info', 1800); break;
     case 'notice': toast(m.msg, m.warn ? 'warn' : 'info', m.warn ? 8000 : 3500); break;
     case 'kicked': net.close(); fatal('door', 'You were removed', 'The room owner removed you from this room.'); break;
-    case 'closed': net.close(); fatal('door', 'Room closed', m.reason === 'owner' ? 'The room owner closed this room. Its contents are gone.' : 'This room was closed after a period of inactivity.'); break;
+    case 'closed': net.close(); state.pages = []; if (isOwner()) { try { localStorage.removeItem('st_owner_' + roomId); localStorage.removeItem('st_hostinit_' + roomId); lsSet('st_recent', lsGet('st_recent', []).filter((x) => x.id !== roomId)); } catch {} } fatal('door', 'Room closed', m.reason === 'owner' ? 'The room owner closed this room. Its contents are gone.' : 'This room was closed after a period of inactivity.'); break;
     case 'error': if (['no-room'].includes(m.code)) { net.close(); fatal('hourglass', 'Room not found', m.msg); } else if (['banned', 'locked', 'full'].includes(m.code)) { net.close(); fatal('ban', 'Cannot join', m.msg); } break;
   }
 }

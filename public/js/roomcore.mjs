@@ -127,7 +127,9 @@ export class RoomHost {
   destroy(reason) {
     if (this.destroyed) return; this.destroyed = true;
     this.broadcast({ t: 'closed', reason });
-    for (const p of this.participants.values()) { try { p.conn && p.conn.close(4000); } catch {} }
+    // give the 'closed' message time to reach everyone before the connections are cut
+    const conns = [...this.participants.values()].map((p) => p.conn).filter(Boolean);
+    setTimeout(() => { for (const c of conns) { try { c.close(4000); } catch {} } }, 600);
     clearInterval(this.sweepTimer);
     try { this.onDestroy(reason); } catch {}
   }

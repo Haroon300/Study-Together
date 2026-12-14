@@ -44,7 +44,7 @@ export class LocalNet extends NetBase {
     this.conn = {
       open: true, isLocal: true,
       send(m) { const c = structuredClone(m); queueMicrotask(() => { if (!self.stopped) self._deliver(c); }); },
-      close(code) { self.ready = false; self.stopped = true; self.onstatus('closed', code); },
+      close(code) { queueMicrotask(() => { self.ready = false; self.stopped = true; self.onstatus('closed', code); }); }, // after already-queued messages (e.g. 'closed') were delivered
     };
     queueMicrotask(() => this.host.receive(this.conn, { t: 'hello', ...helloFn() }));
   }
@@ -147,7 +147,7 @@ export async function startHost(roomId, ownerToken, init = {}, onState = () => {
   let host, timer;
   const persist = () => { if (timer) return; timer = setTimeout(() => { timer = null; if (!host.destroyed) idbPut(roomId, host.serialize()); }, 1500); }; // at most one save per 1.5 s, even during continuous drawing
   const flush = () => { if (!host.destroyed) idbPut(roomId, host.serialize()); };
-  const opts = { limits: cfg().limits, onChange: persist, onDestroy: () => { clearTimeout(timer); timer = 1; idbDel(roomId); listener.stop(); } };
+  const opts = { limits: cfg().limits, onChange: persist, onDestroy: () => { clearTimeout(timer); timer = 1; idbDel(roomId); setTimeout(() => listener.stop(), 1200); } };
   host = saved && saved.ownerToken === ownerToken ? RoomHost.restore(saved, opts) : new RoomHost({ ...opts, id: roomId, name: init.name, subject: init.subject, ownerToken });
   host.start();
   const listener = listen(host, onState);
