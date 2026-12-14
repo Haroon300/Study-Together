@@ -1,5 +1,7 @@
 import { $, $$, el, ic, hydrateIcons, clamp, uid, lsGet, lsSet, ssGet, ssSet, initTheme, toast, modal, confirmBox, promptBox, copyText, fmtTime, fmtBytes, safeHref, ICON } from './util.js';
 import { Net } from './net.js';
+import { getMode, files } from './backend.js';
+import { PeerNet, startHost, claimHostLock } from './p2p.js';
 import { Board, ensureMap, SHAPE_LIST } from './board.js';
 import { initBrowser } from './browser.js';
 import { initNotes } from './notes.js';
@@ -18,7 +20,8 @@ function fatal(icon, title, text, btn = 'Back to home') {
 const EMOJIS = ['like', 'heart', 'clap', 'idea', 'question', 'celebrate'];
 const MSG_EMOJIS = [...EMOJIS, 'laugh', 'check'];
 const state = { room: null, me: null, ownerId: null, participants: new Map(), pages: [], activePage: null, chat: [], polls: [], timer: null, tOffset: 0 };
-const net = new Net();
+let net = { ready: false, send: () => false, close() {} }; // replaced in boot() by Net (server mode), LocalNet (room host) or PeerNet (participant)
+let mode = 'server';
 const app = { state, net, els: { editor: $('#editor'), cursors: $('#cursors') }, toast };
 let board, browser, notes;
 let wasConnected = false;
@@ -30,20 +33,23 @@ app.page = () => state.pages.find((p) => p.id === state.activePage) || state.pag
 
 async function boot() {
   if (!roomId) return fatal('question', 'Invalid room link', 'That room code does not look right.');
-  let info;
-  try { const r = await fetch('/api/rooms/' + roomId); info = r.ok ? await r.json() : null; } catch { return fatal('wifioff', 'Cannot reach the server', 'Check your connection and try again.', 'Retry'); }
-  if (!info) return fatal('hourglass', 'Room not found', 'This room does not exist or has expired. Rooms are temporary and disappear when they close or the server restarts.');
+  mode = await getMode(); app.mode = mode;
   const ownerTok = lsGet('st_owner_' + roomId);
   const sessTok = ssGet('st_tok_' + roomId);
   const name = lsGet('st_name', '');
-  if (info.locked && !ownerTok && !sessTok) return fatal('lock', 'This room is locked', 'The room owner has locked it, so new participants cannot join right now.');
-  document.title = info.name + ' — StudyTogether';
+  let info = null;
+  if (mode === 'server') {
+    try { const r = await fetch('/api/rooms/' + roomId); info = r.ok ? await r.json() : null; } catch { return fatal('wifioff', 'Cannot reach the server', 'Check your connection and try again.', 'Retry'); }
+    if (!info) return fatal('hourglass', 'Room not found', 'This room does not exist or has expired. Rooms are temporary and disappear when they close or the server restarts.');
+    if (info.locked && !ownerTok && !sessTok) return fatal('lock', 'This room is locked', 'The room owner has locked it, so new participants cannot join right now.');
+    document.title = info.name + ' — StudyTogether';
+  }
   if ((ownerTok || sessTok) && name) return start(name, lsGet('st_role', ''));
   const nm = el('input', { class: 'input', maxlength: 30, value: name, placeholder: 'e.g. Sam' });
   const role = el('select', { class: 'input' }, el('option', { value: '', text: 'Not specified' }), el('option', { value: 'student', text: 'Student' }), el('option', { value: 'teacher', text: 'Teacher' }));
   role.value = lsGet('st_role', '') || '';
   let joined = false;
-  const m = modal({ title: 'Join “' + info.name + '”', body: el('div', {}, el('p', { class: 'muted', text: info.online + ' online now. No account needed.' }),
+  const m = modal({ title: info ? 'Join “' + info.name + '”' : 'Join study room ' + roomId.toUpperCase(), body: el('div', {}, el('p', { class: 'muted', text: info ? info.online + ' online now. No account needed.' : 'No account needed.' }),
     el('label', { class: 'field' }, el('span', { text: 'Your display name' }), nm), el('label', { class: 'field' }, el('span', { text: 'Your role (optional)' }), role)),
   onClose: () => { if (!joined) location.href = '/'; },
   actions: [{ label: 'Cancel' }, { label: 'Join room', kind: 'primary', onClick: () => {
@@ -53,16 +59,42 @@ async function boot() {
   nm.addEventListener('keydown', (e) => { if (e.key === 'Enter') m.box.querySelector('.btn.primary').click(); });
 }
 
-function start(name, role) {
+async function start(name, role) {
   board = new Board($('#board'), app);
   app.board = board;
   buildToolbar(); buildPagebar(); buildSidebar(); buildBottom(); bindGlobal();
   browser = initBrowser(app, $('#pane-browser'));
   notes = initNotes(app);
+  const ownerTok = lsGet('st_owner_' + roomId);
+  if (mode === 'p2p') {
+    if (ownerTok) { // this tab IS the room: it runs the room logic and everyone else connects to it
+      if (!(await claimHostLock(roomId))) return fatal('layers', 'Room already open in another tab', 'This room is hosted by another tab of this browser. Close that tab first, or use it instead.');
+      let h;
+      try { h = await startHost(roomId, ownerTok, lsGetJSON('st_hostinit_' + roomId), onHostState); } catch (e) { return fatal('wifioff', 'Could not start the room', String(e && e.message || e)); }
+      net = h.net; app.hostCore = h.host;
+    } else net = new PeerNet(roomId);
+  } else net = new Net();
+  app.net = net;
+  setupFiles();
   net.onstatus = onStatus;
   net.onmessage = onMessage;
   net.connect(() => ({ room: roomId, token: lsGet('st_owner_' + roomId) || ssGet('st_tok_' + roomId) || null, name: lsGet('st_name', name), role: lsGet('st_role', role) || '', deviceId }));
 }
+function lsGetJSON(k) { const v = lsGet(k, {}); return v && typeof v === 'object' ? v : {}; }
+function onHostState(s) { const c = $('#conn'); if (!c || !net.ready) return; c.title = { listening: 'Room is online - others can join', waiting: 'Waiting for the previous session of this room to release its address…', offline: 'Lost the connection to the matchmaking server - people cannot join until it returns' }[s] || ''; if (s === 'offline') toast('Offline from the matchmaking server — new people cannot join until it reconnects.', 'warn'); }
+
+/** File access: server mode serves /files/..., P2P mode asks the room host for the bytes. */
+function setupFiles() {
+  if (mode !== 'p2p') { files.resolve = (u) => Promise.resolve(u); return; }
+  const cache = new Map();
+  files.resolve = (url) => {
+    if (!/^\/files\//.test(url)) return Promise.resolve(url);
+    if (!cache.has(url)) cache.set(url, net.request({ t: 'getfile', url }).then((m) => { if (m.t !== 'file') throw new Error('That file is no longer available.'); return URL.createObjectURL(new Blob([m.data], { type: m.type })); }).catch((e) => { cache.delete(url); throw e; }));
+    return cache.get(url);
+  };
+  files.remember = (url, blob) => cache.set(url, Promise.resolve(URL.createObjectURL(blob)));
+}
+app.fileUrl = (u) => files.resolve(u);
 
 // ───────────────────────── connection / messages ─────────────────────────
 function onStatus(s, code) {
@@ -354,16 +386,22 @@ function msgEl(m) {
     if (urls.length) box.append(el('div', { class: 'linkchip' }, el('button', { class: 'btn small', text: 'Open in panel', onclick: () => browser.open(urls[0]) }), el('button', { class: 'btn small', text: 'New tab', onclick: () => window.open(urls[0], '_blank', 'noopener,noreferrer') }), m.shared ? el('span', { class: 'muted', icon: 'megaphone', text: 'shared with everyone' }) : null));
   }
   if (m.file) {
-    if (m.file.image) box.append(el('img', { class: 'att', src: m.file.url, alt: m.file.name, loading: 'lazy', onclick: () => lightbox(m.file.url) }), el('div', { class: 'linkchip' }, el('button', { class: 'btn small', text: 'Add to board', onclick: () => addUrlToBoard(m.file.url) })));
-    else box.append(el('a', { class: 'filechip', href: m.file.url, download: m.file.name }, ic('file'), el('span', { text: m.file.name }), el('small', { class: 'muted', text: fmtBytes(m.file.size) })));
+    if (m.file.image) box.append(attImg(m.file), el('div', { class: 'linkchip' }, el('button', { class: 'btn small', text: 'Add to board', onclick: () => addUrlToBoard(m.file.url) })));
+    else box.append(el('a', { class: 'filechip', href: mode === 'p2p' ? '#' : m.file.url, download: m.file.name, onclick: mode === 'p2p' ? (e) => { e.preventDefault(); downloadFile(m.file); } : null }, ic('file'), el('span', { text: m.file.name }), el('small', { class: 'muted', text: fmtBytes(m.file.size) })));
   }
   const rx = Object.entries(m.reactions || {});
   if (rx.length) box.append(el('div', { class: 'rx' }, ...rx.map(([e, ids]) => el('button', { class: ids.includes(state.me.id) ? 'mine' : '', title: ids.map((i) => (state.participants.get(i) || {}).name || '?').join(', '), icon: e, text: String(ids.length), onclick: () => net.send({ t: 'chatReact', id: m.id, emoji: e }) }))));
   return box;
 }
-function lightbox(src) { const b = el('div', { class: 'lightbox', onclick: () => b.remove() }, el('img', { src, alt: 'Shared image' })); document.body.append(b); }
+function attImg(f) {
+  const im = el('img', { class: 'att', alt: f.name, loading: 'lazy', onclick: () => lightbox(f.url) });
+  app.fileUrl(f.url).then((u) => { im.src = u; }).catch(() => { im.alt = 'Image unavailable'; });
+  return im;
+}
+async function downloadFile(f) { try { const u = await app.fileUrl(f.url); const a = el('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); } catch { toast('That file is no longer available.', 'error'); } }
+async function lightbox(url) { try { const src = await app.fileUrl(url); const b = el('div', { class: 'lightbox', onclick: () => b.remove() }, el('img', { src, alt: 'Shared image' })); document.body.append(b); } catch { toast('Image unavailable.', 'error'); } }
 async function addUrlToBoard(url) {
-  try { const blob = await (await fetch(url)).blob(); await board.placeImage(new File([blob], 'shared.' + (blob.type.split('/')[1] || 'png'), { type: blob.type })); toast('Added to the board', 'ok'); } catch { toast('Could not add that image.', 'error'); }
+  try { const blob = await (await fetch(await app.fileUrl(url))).blob(); await board.placeImage(new File([blob], 'shared.' + (blob.type.split('/')[1] || 'png'), { type: blob.type })); toast('Added to the board', 'ok'); } catch { toast('Could not add that image.', 'error'); }
 }
 function matchesFilter(m) { return filter === 'all' || (filter === 'q' && m.kind === 'question') || (filter === 'pin' && m.pinned) || (filter === 'imp' && m.important); }
 function renderChat(scroll) {
@@ -512,7 +550,7 @@ function buildBottom() {
       { hr: true }, { icon: 'people', label: 'Manage participants', onClick: () => showTab('people') },
       { icon: 'ban', label: 'Close Room…', danger: true, onClick: async () => { if (await confirmBox('Close this room?', 'Everyone will be disconnected and the room contents will be deleted.', 'Close room', true)) net.send({ t: 'closeRoom' }); } }]);
   };
-  $('#leaveBtn').onclick = async () => { if (await confirmBox('Leave this room?', isOwner() ? 'You can come back with this browser while the room exists. Use Room controls → Close Room to end it for everyone.' : 'You can rejoin with the invitation link while the room exists.', 'Leave')) { net.close(); if (!isOwner()) { try { sessionStorage.removeItem('st_tok_' + roomId); } catch {} } location.href = '/'; } };
+  $('#leaveBtn').onclick = async () => { if (await confirmBox('Leave this room?', isOwner() ? (mode === 'p2p' ? 'Your browser hosts this room. While you are away nobody can join or sync; you can come back with this browser and the room will be restored. Use Room controls → Close Room to end it for everyone.' : 'You can come back with this browser while the room exists. Use Room controls → Close Room to end it for everyone.') : 'You can rejoin with the invitation link while the room exists.', 'Leave')) { net.close(); if (!isOwner()) { try { sessionStorage.removeItem('st_tok_' + roomId); } catch {} } location.href = '/'; } };
 }
 
 // ───────────────────────── uploads, paste, shortcuts ─────────────────────────
@@ -531,11 +569,18 @@ async function prepImage(file) {
 app.upload = async (file, purpose) => {
   const f = await prepImage(file);
   const maxMb = 6; if (f.size > maxMb * 1048576) throw new Error(`File too large (max ${maxMb} MB).`);
-  const t = toast('Uploading…', 'info', 8000);
+  toast('Uploading…', 'info', 8000);
+  if (mode === 'p2p') {
+    const data = new Uint8Array(await f.arrayBuffer());
+    let m; try { m = await net.request({ t: 'upload', name: f.name || 'file', purpose, data }); } catch (e) { throw new Error(e.message || 'Upload failed — check your connection.'); }
+    if (m.t === 'uploadErr') throw new Error(m.error || 'Upload failed');
+    files.remember && files.remember(m.url, new Blob([data], { type: m.type }));
+    return { url: m.url, name: m.name, type: m.type, size: m.size, image: m.image };
+  }
   const tok = lsGet('st_owner_' + roomId) || ssGet('st_tok_' + roomId);
   let res;
   try { res = await fetch(`/api/rooms/${roomId}/upload`, { method: 'POST', headers: { 'x-token': tok || '', 'x-filename': encodeURIComponent(f.name || 'file'), 'x-purpose': purpose, 'Content-Type': 'application/octet-stream' }, body: f }); } catch { throw new Error('Upload failed — check your connection.'); }
-  void t; const j = await res.json().catch(() => ({}));
+  const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || 'Upload failed');
   return j;
 };

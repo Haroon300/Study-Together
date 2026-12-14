@@ -1,4 +1,6 @@
 import { $, el, lsGet, lsSet, initTheme, modal, toast, ICON, fmtDate, hydrateIcons } from './util.js';
+import { getMode } from './backend.js';
+import { newRoomId, token } from './roomcore.mjs';
 
 initTheme(); hydrateIcons();
 for (const id of ['logo', 'logo2']) $('#' + id).innerHTML = ICON.logo;
@@ -20,6 +22,7 @@ function recent() {
 recent();
 // drop recent rooms that no longer exist
 (async () => {
+  if ((await getMode()) !== 'server') return; // in peer-to-peer mode there is no server to ask
   const list = lsGet('st_recent', []); const keep = [];
   for (const r of list) { try { const x = await fetch('/api/rooms/' + r.id); if (x.ok) keep.push(r); } catch { keep.push(r); } }
   if (keep.length !== list.length) { lsSet('st_recent', keep); recent(); }
@@ -45,8 +48,14 @@ function openCreate() {
     { label: 'Create room', kind: 'primary', close: false, onClick: async (box, close) => {
       if (!f.name.value.trim() || !f.me.value.trim()) { toast('Please enter a room name and your display name.', 'warn'); return false; }
       try {
-        const r = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name.value, subject: f.subject.value }) });
-        const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Could not create the room');
+        let j;
+        if ((await getMode()) === 'p2p') { // the room is created inside this browser; the room page starts hosting it
+          j = { id: newRoomId(), token: token(24) };
+          lsSet('st_hostinit_' + j.id, { name: f.name.value.trim(), subject: f.subject.value.trim() });
+        } else {
+          const r = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name.value, subject: f.subject.value }) });
+          j = await r.json(); if (!r.ok) throw new Error(j.error || 'Could not create the room');
+        }
         lsSet('st_name', f.me.value.trim()); lsSet('st_role', f.role.value);
         lsSet('st_owner_' + j.id, j.token);
         const rec = lsGet('st_recent', []).filter((x) => x.id !== j.id); rec.unshift({ id: j.id, name: f.name.value.trim(), subject: f.subject.value.trim(), ts: Date.now(), owner: true }); lsSet('st_recent', rec.slice(0, 8));
@@ -80,12 +89,16 @@ function openJoin() {
       if (c.length !== 8) { toast('That does not look like a valid room code.', 'warn'); return false; }
       if (!f.me.value.trim()) { toast('Please enter your display name.', 'warn'); return false; }
       try {
-        const r = await fetch('/api/rooms/' + c);
-        const j = await r.json();
-        if (!r.ok || !j.exists) { toast('No room found with that code. It may have expired.', 'error'); return false; }
-        if (j.locked && !lsGet('st_owner_' + j.id)) { toast('This room is locked by its owner.', 'warn'); return false; }
+        let id = c.slice(0, 4) + '-' + c.slice(4);
+        if ((await getMode()) === 'server') {
+          const r = await fetch('/api/rooms/' + c);
+          const j = await r.json();
+          if (!r.ok || !j.exists) { toast('No room found with that code. It may have expired.', 'error'); return false; }
+          if (j.locked && !lsGet('st_owner_' + j.id)) { toast('This room is locked by its owner.', 'warn'); return false; }
+          id = j.id;
+        }
         lsSet('st_name', f.me.value.trim()); lsSet('st_role', f.role.value);
-        location.href = '/r/' + j.id;
+        location.href = '/r/' + id;
       } catch { toast('Could not reach the server.', 'error'); return false; }
     } },
   ] });

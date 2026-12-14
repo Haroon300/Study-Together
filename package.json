@@ -6,8 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/sync.test.js",
-    "vendor": "cp node_modules/docx/dist/index.iife.js public/vendor/docx.js && cp node_modules/jspdf/dist/jspdf.umd.min.js public/vendor/jspdf.js",
-    "postinstall": "npm run vendor"
+    "vendor": "mkdir -p public/vendor && cp node_modules/docx/dist/index.iife.js public/vendor/docx.js && cp node_modules/jspdf/dist/jspdf.umd.min.js public/vendor/jspdf.js && cp node_modules/peerjs/dist/peerjs.min.js public/vendor/peerjs.min.js",
+    "postinstall": "npm run vendor",
+    "test:core": "node test/roomcore.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -15,6 +16,10 @@
   "dependencies": {
     "docx": "^9.16.2",
     "jspdf": "^4.2.1",
+    "peerjs": "^1.5.5",
     "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "peer": "^1.0.2"
   }
 }

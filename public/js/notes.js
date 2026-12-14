@@ -1,5 +1,6 @@
 // Private notes (IndexedDB), scratchpad (localStorage) and PDF / DOCX / PNG export. Nothing here is sent to the server.
 import { $, el, uid, lsGet, lsSet, toast, modal, confirmBox, fmtDate, debounce, clone } from './util.js';
+import { files } from './backend.js';
 
 // ───────── IndexedDB ─────────
 const DB = () => new Promise((res, rej) => {
@@ -18,7 +19,7 @@ const safeName = (s) => (s || 'notes').replace(/[^\p{L}\p{N} ._-]/gu, '').trim()
 const blobToDataURL = (b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
 const imgSize = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => r({ w: 400, h: 300 }); i.src = src; });
 async function urlToBlock(url, type = 'image') {
-  const blob = await (await fetch(url)).blob();
+  const blob = await (await fetch(await files.resolve(url))).blob();
   let data = await blobToDataURL(blob);
   const s = await imgSize(data);
   if (!/^data:image\/(png|jpeg)/.test(data)) { // gif/webp → png for PDF/DOCX compatibility

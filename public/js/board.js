@@ -312,7 +312,8 @@ export class Board {
       const im = new Image(); r = { im, ok: false, err: false };
       im.onload = () => { r.ok = true; this.dirty = true; r.resolve && r.resolve(); };
       im.onerror = () => { r.err = true; this.dirty = true; r.resolve && r.resolve(); };
-      im.src = src; this.imgs.set(src, r);
+      this.imgs.set(src, r);
+      Promise.resolve(this.app.fileUrl ? this.app.fileUrl(src) : src).then((u) => { im.src = u; }, () => im.onerror());
     }
     return r;
   }
